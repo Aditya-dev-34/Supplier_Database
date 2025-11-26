@@ -1,0 +1,88 @@
+create database supplier;
+use supplier;
+CREATE TABLE SUPPLIER (
+    S_ID INT PRIMARY KEY,
+    S_NAME VARCHAR(100),
+    CITY VARCHAR(100));
+CREATE TABLE PARTS (
+    P_ID INT PRIMARY KEY,
+    P_NAME VARCHAR(100),
+    COLOR VARCHAR(100));
+CREATE TABLE CATALOG (
+    S_ID INT,
+    P_ID INT,
+    COST INT,
+    PRIMARY KEY (S_ID, P_ID),
+    FOREIGN KEY (S_ID) REFERENCES SUPPLIER(S_ID),
+    FOREIGN KEY (P_ID) REFERENCES PARTS(P_ID));
+INSERT INTO SUPPLIER VALUES(10001, 'Acme Widget', 'Bangalore'),
+				(10002, 'Johns', 'Kolkata'),
+				(10003, 'Vimal', 'Mumbai'),
+				(10004, 'Reliance', 'Delhi');
+INSERT INTO PARTS VALUES(20001, 'Book', 'Red'),
+				(20002, 'Pen', 'Red'),
+				(20003, 'Pencil', 'Green'),
+				(20004, 'Mobile', 'Green'),
+				(20005, 'Charger', 'Black');
+INSERT INTO CATALOG VALUES(10001, 20001, 10),
+				(10001, 20002, 10),
+				(10001, 20003, 30),
+				(10001, 20004, 10),
+				(10001, 20005, 10),
+				(10002, 20001, 10),
+				(10002, 20002, 20),
+				(10003, 20003, 30),
+				(10004, 20003, 40);
+SELECT DISTINCT P.P_NAME
+FROM PARTS P
+JOIN CATALOG C ON P.P_ID = C.P_ID;
+SELECT S.S_NAME
+FROM SUPPLIER S
+WHERE NOT EXISTS (
+    SELECT *
+    FROM PARTS P
+    WHERE NOT EXISTS (
+        SELECT *
+        FROM CATALOG C
+        WHERE C.S_ID = S.S_ID
+          AND C.P_ID = P.P_ID
+    )
+);
+SELECT S.S_NAME
+FROM SUPPLIER S
+WHERE NOT EXISTS (
+    SELECT *
+    FROM PARTS P
+    WHERE P.COLOR = 'Red'
+      AND NOT EXISTS (
+            SELECT *
+            FROM CATALOG C
+            WHERE C.S_ID = S.S_ID
+              AND C.P_ID = P.P_ID));
+SELECT P.P_NAME
+FROM PARTS P
+JOIN CATALOG C ON P.P_ID = C.P_ID
+JOIN SUPPLIER S ON C.S_ID = S.S_ID
+WHERE S.S_NAME = 'Acme Widget'
+AND P.P_ID NOT IN (
+    SELECT P_ID
+    FROM CATALOG
+    WHERE S_ID <> 10001);
+SELECT DISTINCT c.S_ID
+FROM CATALOG c
+WHERE c.COST > (
+    SELECT AVG(c2.COST)
+    FROM CATALOG c2
+    WHERE c2.P_ID = c.P_ID);
+SELECT c.P_ID, s.S_NAME
+FROM CATALOG c
+JOIN SUPPLIER s ON c.S_ID = s.S_ID
+WHERE (c.P_ID, c.COST) IN (
+    SELECT P_ID, MAX(COST)
+    FROM CATALOG
+    GROUP BY P_ID);
+
+
+
+
+
